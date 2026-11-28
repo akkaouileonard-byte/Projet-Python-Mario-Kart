@@ -1,5 +1,3 @@
-
-
 class CourseManager:
     """Suit les checkpoints, les tours et le vainqueur de chaque joueur."""
 

@@ -1,8 +1,10 @@
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_MAX_REVERSE_SPEED, CAR_STEER_SPEED
+    CAR_ACCELERATION, CAR_BRAKE, CAR_MAX_SPEED, CAR_MAX_REVERSE_SPEED,
+    CAR_ROTATION_SPEED, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE
 )
+
 
 class Car:
     """
@@ -24,18 +26,21 @@ class Car:
         self.sprite = self.build_sprite()
 
     def accelerate(self) -> None:
-        self.speed += CAR_ACCELERATION
-    
+        """Augmente la vitesse, plafonnée à CAR_MAX_SPEED."""
+        self.speed = min(CAR_MAX_SPEED, self.speed + CAR_ACCELERATION)
+
     def brake(self) -> None:
-        self.speed += -CAR_ACCELERATION
-        if self.speed < -CAR_MAX_REVERSE_SPEED:
-            self.speed = -CAR_MAX_REVERSE_SPEED
+        """Diminue la vitesse; passe en marche arrière si la touche reste enfoncée.
+
+        La vitesse est limitée à -CAR_MAX_REVERSE_SPEED.
+        """
+        self.speed = max(-CAR_MAX_REVERSE_SPEED, self.speed - CAR_BRAKE)
 
     def turn_right(self) -> None:
-        self.angle += CAR_STEER_SPEED
+        self.angle += CAR_ROTATION_SPEED
 
     def turn_left(self) -> None:
-        self.angle += -CAR_STEER_SPEED
+        self.angle -= CAR_ROTATION_SPEED
 
     def update_position(self) -> None:
         """
@@ -49,7 +54,7 @@ class Car:
         - À 90° (gauche): sin(90°) = 1,  cos(90°) = 0   -> x diminue (va à gauche)
 
         """
-        rad = math.radians(self.angle)
+        rad = math.radians(self.angle) #conversion de l'angle en radians
         self.x -= self.speed * math.sin(rad)
         self.y += self.speed * math.cos(rad)
 
@@ -63,17 +68,18 @@ class Car:
         """
         surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
 
-        # 1. Corps principal de la voiture (rouge)
+        # Corps principal de la voiture (rouge)
         pygame.draw.rect(surf, (255, 0, 0), (0, 0, CAR_WIDTH, CAR_HEIGHT), border_radius=5)
 
-        # 2. Marqueur à l'avant (pare-brise / capot plus clair en bas du sprite)
+        # Marqueur à l'avant (rouge clair) en bas du sprite
         front_height = int(CAR_HEIGHT * 0.25)  # 25 % de la longueur de la voiture
         margin = 4  # Marge sur les côtés pour un rendu propre
 
         pygame.draw.rect(
             surf,
             (255, 160, 160),  # Rouge clair 
-            (margin, CAR_HEIGHT - front_height - 5, CAR_WIDTH - 2 * margin, front_height),
+            (margin, CAR_HEIGHT - front_height - 5,
+              CAR_WIDTH - 2 * margin, front_height),
             border_radius=1
         )
         return surf
@@ -90,6 +96,3 @@ class Car:
         rotated = pygame.transform.rotate(self.sprite, -self.angle)
         rect = rotated.get_rect(center=(int(self.x), int(self.y)))
         return rotated, rect
-
-
-        

@@ -5,6 +5,7 @@ from constants import (
     GameState
 )
 from model.game_model import GameModel
+from model.blocks import StartBlock, CheckpointBlock, BoostBlock, FinishBlock
 
 
 class GameView:
@@ -74,8 +75,49 @@ class GameView:
                 sprite = tile.get_sprite(TILE_SIZE)
                 self.screen.blit(
                     sprite, (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
+                self.draw_block(tile)
 
         if model.circuit is None:
             return
         surf, rect = model.car.get_rotated_sprite()
         self.screen.blit(surf, rect)
+        self.draw_race_info(model)
+
+    def draw_block(self, tile) -> None:
+        """Dessine une étiquette sur les cases qui contiennent un bloc."""
+        block = tile.block
+        if isinstance(block, StartBlock):
+            color, label = (120, 120, 180), str(block.player_id)
+        elif isinstance(block, CheckpointBlock):
+            color, label = (50, 120, 220), "C" + str(block.checkpoint_id)
+        elif isinstance(block, BoostBlock):
+            color, label = (40, 180, 70), "B"
+        elif isinstance(block, FinishBlock):
+            color, label = (230, 160, 40), "F"
+        else:
+            return
+
+        rect = pygame.Rect(tile.col * TILE_SIZE + 5,
+                           tile.row * TILE_SIZE + 5,
+                           TILE_SIZE - 10, TILE_SIZE - 10)
+        pygame.draw.rect(self.screen, color, rect, border_radius=5)
+        text = self.font.render(label, True, (255, 255, 255))
+        self.screen.blit(text, text.get_rect(center=rect.center))
+
+    def draw_race_info(self, model: GameModel) -> None:
+        """Affiche les tours, checkpoints et éventuellement le vainqueur."""
+        if model.race is None:
+            return
+
+        race = model.race
+        info = (f"Joueur 1 - Tours : {race.laps[1]}/{race.total_laps}"
+                f" - Checkpoints : {len(race.checkpoints[1])}/{race.checkpoint_count}")
+        pygame.draw.rect(self.screen, COLOR_PANEL, (0, 0, 590, 35))
+        text = self.font.render(info, True, COLOR_TEXT)
+        self.screen.blit(text, (10, 5))
+
+        if race.winner is not None:
+            message = self.font.render(
+                f"JOUEUR {race.winner} GAGNANT !", True, COLOR_ACCENT)
+            self.screen.blit(message, message.get_rect(
+                center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2)))

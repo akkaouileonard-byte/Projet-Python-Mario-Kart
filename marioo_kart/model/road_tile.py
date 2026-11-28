@@ -4,9 +4,10 @@ from constants import TILE_SIZE
 
 class RoadTile:
 
-    def __init__(self, col: int, row: int, color: tuple[int, int, int] = (80, 80, 90)):
+    def __init__(self, col: int, row: int, color: tuple[int, int, int] = (80, 80, 90), block = None):
         self.col = col
         self.row = row
+        self.block = None
         self.color = color
         self.sprite: pygame.Surface | None = None
 
@@ -27,6 +28,7 @@ class TerreTile:
     def __init__(self, col: int, row: int):
             self.col = col
             self.row = row
+            self.block = None
             self.sprite: pygame.Surface | None = None
     
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
@@ -47,6 +49,7 @@ class HerbeTile:
     def __init__(self, col: int, row: int):
             self.col = col
             self.row = row
+            self.block = None
             self.sprite: pygame.Surface | None = None
     
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
@@ -66,6 +69,7 @@ class GlaceTile:
     def __init__(self, col: int, row: int):
             self.col = col
             self.row = row
+            self.block = None
             self.sprite: pygame.Surface | None = None
     
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
@@ -85,6 +89,7 @@ class VideTile:
     def __init__(self, col: int, row: int):
             self.col = col
             self.row = row
+            self.block = None
             self.sprite: pygame.Surface | None = None
     
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
