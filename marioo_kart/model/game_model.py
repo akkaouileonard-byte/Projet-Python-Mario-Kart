@@ -1,4 +1,4 @@
-from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, CAR_MAX_SPEED, BOOST_VALUE, PLAYER_ID
+from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, CAR_MAX_SPEED, BOOST_VALUE, PLAYER_ID, PLAYER_2_ID
 from model.car import Car
 from model.circuit import Circuit
 from model.road_tile import RoadTile, HerbeTile, TerreTile, GlaceTile, VideTile 
@@ -30,13 +30,13 @@ CIRCUIT_1 = {
                "RRRRRRRRHHHHHHHH",
                "RRRRRRRRHHHHHHHH",
                "RRRRRRRRHHHHHHHH"],
-    "start": (0, 11),
+    "start": (0, 11), "start2": (1,11),
     "checkpoints": {
-        1: [(3, 0), (4, 0), (5, 0)],   # route du haut
-        2: [(9, 7)],                    # ligne de glace du bas
+        1: [(3,0),(3,1),(3,2),(2,4)],   # route du haut
+        2: [(14,6),(15,6)],                    # ligne de glace du bas
     },
     "boosts": [(0, 6), (1, 6), (2, 6)],
-    "finish": [(col, 10) for col in range(8)],
+    "finish": [(9,9),(9,10),(9,11)],
 }
 
 CIRCUIT_2 = {
@@ -53,7 +53,7 @@ CIRCUIT_2 = {
                "RHHHHHHHHHHHHHHR",
                "RRRRRRRRRRRRRRRR",
                "RRRRRRRRRRRRRRRR"],
-    "start": (0, 11),
+    "start": (0, 11), "start2":(1,11),
     "checkpoints": {
         1: [(col, 5) for col in range(0, 4)],     # côté gauche
         2: [(col, 5) for col in range(12, 16)],   # côté droit
@@ -81,6 +81,8 @@ class GameModel:
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
         self.car: Car | None = None
+        self.cars: dict[int, Car] = {}
+        self.previous_tiles: dict[int, tuple[int, int] | None] = {}
         self.available_circuits = [CIRCUIT_1, CIRCUIT_2] # ajouter les autres circuits ici si besoin
         self.selected_circuit_index: int = 0
         self.start_position: tuple[int, int] = (0, 11)
@@ -116,6 +118,16 @@ class GameModel:
 
         self.race = CourseManager(total_laps=2, checkpoint_count=len(config["checkpoints"]))
         self.race.add_player(PLAYER_ID, start_col, start_row)  # Ajoute le joueur 1 avec son ID et sa position de départ
+
+        start2_col, start2_row = config.get("start_2", (start_col + 1, start_row))
+        self.race.add_player(PLAYER_2_ID, start2_col, start2_row)
+
+        self.previous_tiles = {PLAYER_ID: None, PLAYER_2_ID: None}
+        self.cars = {
+            PLAYER_ID: Car(start_col, start_row, color=(255, 0, 0), front_color=(255, 160, 160)),
+            PLAYER_2_ID: Car(start2_col, start2_row, color=(30, 120, 255), front_color=(160, 210, 255)),
+        }
+
         self.previous_tile = None
         self.spawn_car()
 
@@ -140,25 +152,36 @@ class GameModel:
         self.car = Car(start_col, start_row)
 
     def update(self) -> None:
-    # Met à jour la simulation du jeu à chaque image lorsque la course est active.
-        if self.state != GameState.RACING or self.circuit is None:
+        """Met à jour la simulation du jeu à chaque image lorsque la course est active."""
+        if self.state != GameState.RACING or self.circuit is None or self.car is None:
             return
         if self.race.winner is not None:
             return
 
-        self.car.update_position()
+        # 1. Lecture du terrain actuel sous la voiture
         tile = self.circuit.get_tile_at_pixel(self.car.x, self.car.y)
-
-        # Sortie de la grille ou case de vide : retour au dernier checkpoint.
         if tile is None or isinstance(tile, VideTile):
             self.respawn_car()
             return
 
-        # Un bloc ne se déclenche qu'à l'entrée sur sa case.
-        current_tile = (tile.col, tile.row)
+        # 2. Application des propriétés du terrain et mise à jour de la position
+        self.car.current_traction = tile.traction
+        self.car.update_position(
+            lateral_friction=tile.lateral_friction,
+            linear_friction=tile.linear_friction,
+        )
+
+        # 3. Vérification de la nouvelle case après déplacement (Vide ou déclenchement d'un bloc)
+        new_tile = self.circuit.get_tile_at_pixel(self.car.x, self.car.y)
+        if new_tile is None or isinstance(new_tile, VideTile):
+            self.respawn_car()
+            return
+
+        current_tile = (new_tile.col, new_tile.row)
         if current_tile != self.previous_tile:
             self.previous_tile = current_tile
-            self.handle_block(tile, PLAYER_ID)
+            for player_id, car in self.cars.items():
+                self.handle_block(new_tile, player_id)
 
     def handle_block(self, tile, player_id: int) -> None:
         # Déclenche l'effet du bloc de la case où la voiture vient d'entrer.
@@ -170,9 +193,10 @@ class GameModel:
             print("Checkpoint", block.checkpoint_id, "validé")
 
         elif isinstance(block, BoostBlock):
-            # Effet simple en attendant la physique définitive des voitures.
-            self.car.speed = min(self.car.speed + block.boost_value,
-                                 CAR_MAX_SPEED)
+            fx, fy = self.car.get_forward_vector()
+            self.car.vx += fx * block.boost_value
+            self.car.vy += fy * block.boost_value
+            self.car._clamp_speed()
             print("BOOST !")
 
         elif isinstance(block, FinishBlock):
@@ -184,9 +208,10 @@ class GameModel:
                 print("Checkpoints manquants !")
 
     def respawn_car(self, player_id: int = PLAYER_ID) -> None:
-        # Replace la voiture au dernier checkpoint, à l'arrêt.
+        """Replace la voiture au dernier checkpoint validé, avec une vitesse nulle."""
         col, row = self.race.get_respawn_position(player_id)
-        self.car.x = col * TILE_SIZE + TILE_SIZE // 2
-        self.car.y = row * TILE_SIZE + TILE_SIZE // 2
-        self.car.speed = 0
+        self.car.x = float(col * TILE_SIZE + TILE_SIZE // 2)
+        self.car.y = float(row * TILE_SIZE + TILE_SIZE // 2)
+        self.car.vx = 0.0
+        self.car.vy = 0.0
         self.previous_tile = (col, row)

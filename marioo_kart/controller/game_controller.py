@@ -1,7 +1,7 @@
 import pygame
 import sys
 from constants import (
-    WINDOW_WIDTH, WINDOW_HEIGHT, FPS,
+    WINDOW_WIDTH, WINDOW_HEIGHT, FPS, PLAYER_2_ID, PLAYER_ID,
     GameState
 )
 from model.game_model import GameModel
@@ -65,8 +65,10 @@ class GameController:
             return
 
         p1_input = self.input_handler.get_inputs()
-        car = self.model.car
-        self.apply_input(car, p1_input)
+        p2_input = self.input_handler.get_p2_inputs()
+
+        self.apply_input(self.model.cars[PLAYER_ID], p1_input)
+        self.apply_input(self.model.cars[PLAYER_2_ID], p2_input)
         self.model.update()
 
     def apply_input(self, car, player_input) -> None:

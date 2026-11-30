@@ -79,8 +79,9 @@ class GameView:
 
         if model.circuit is None:
             return
-        surf, rect = model.car.get_rotated_sprite()
-        self.screen.blit(surf, rect)
+        for car in model.cars.values():
+            rotated_sprite, rect = car.get_rotated_sprite()
+            self.screen.blit(rotated_sprite, rect)
         self.draw_race_info(model)
 
     def draw_block(self, tile) -> None:
