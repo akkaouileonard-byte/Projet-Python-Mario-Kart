@@ -1,6 +1,7 @@
 import pygame
+import math
 from constants import (
-    WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
+    CAR_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     GameState
 )
@@ -13,6 +14,7 @@ class GameView:
     def __init__(self, screen: pygame.Surface):
         self.screen = screen
         self.font = pygame.font.SysFont("Arial", 24)
+        self.skid_layer = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
 
     def draw(self, model: GameModel) -> None:
         self.screen.fill(COLOR_BG)
@@ -35,7 +37,7 @@ class GameView:
                    ("QUITTER (Escape)", None)]
         for i, (label, _) in enumerate(options):
             y = 320 + i * 80
-            rect = pygame.Rect(cx - 140, y - 25, 320, 50)
+            rect = pygame.Rect(cx - 160, y - 25, 320, 50)
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
             pygame.draw.rect(self.screen, COLOR_PANEL_BORDER,
                              rect, 2, border_radius=8)
@@ -47,7 +49,7 @@ class GameView:
         cx = WINDOW_WIDTH // 2
         title_surf = self.font.render("CHOISIR UN CIRCUIT", True, COLOR_ACCENT) 
         self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 140)))
-        circuit_names = ["Circuit 1 (Classic)", "Circuit 2 (Dirt)"]
+        circuit_names = [c["name"] for c in model.available_circuits]
         for i, name in enumerate(circuit_names):
             y = 280 + i * 80 
             rect = pygame.Rect(cx - 160, y - 25, 320, 50)
@@ -69,17 +71,18 @@ class GameView:
         self.screen.blit(help_surf, help_surf.get_rect(center=(cx, 550)))
 
     def _draw_racing(self, model: GameModel) -> None:
+        if model.circuit is None:
+            return
 
         for row_idx, row in enumerate(model.circuit.grid):
             for col_idx, tile in enumerate(row):
                 sprite = tile.get_sprite(TILE_SIZE)
-                self.screen.blit(
-                    sprite, (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
+                self.screen.blit(sprite, (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
                 self.draw_block(tile)
 
-        if model.circuit is None:
-            return
-        for car in model.cars.values():
+        for car in model.cars.values():     
+            self.draw_skid_marks(car)
+        for car in model.cars.values():    
             rotated_sprite, rect = car.get_rotated_sprite()
             self.screen.blit(rotated_sprite, rect)
         self.draw_race_info(model)
@@ -133,3 +136,26 @@ class GameView:
                 f"JOUEUR {race.winner} GAGNANT !", True, COLOR_ACCENT)
             self.screen.blit(message, message.get_rect(
                 center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2)))
+
+    def draw_skid_marks(self, car) -> None:
+        """Dessine les traces de dérapage sous la voiture; elles s'effacent avec le temps."""
+        if not car.skid_marks:
+            return
+    
+        self.skid_layer.fill((0, 0, 0, 0)) # film transparent
+        wheel_offset = CAR_WIDTH * 0.35 # distance du centre aux roues
+        half_length = 4 # demi-longueur d'un segment
+
+        for mark in car.skid_marks:
+            alpha = int(170 * mark.lifetime / mark.max_lifetime)
+            rad = math.radians(mark.angle)
+            fx, fy = -math.sin(rad), math.cos(rad) # direction avant
+            sx, sy = -fy, fx # direction latérale
+            for side in (-1, 1): # roue gauche et roue droite
+                cx = mark.x + side * sx * wheel_offset
+                cy = mark.y + side * sy * wheel_offset
+                start = (cx - fx * half_length, cy - fy * half_length)
+                end = (cx + fx * half_length, cy + fy * half_length)
+                pygame.draw.line(self.skid_layer, (20, 20, 20, alpha), start, end, 3)
+
+        self.screen.blit(self.skid_layer, (0, 0))

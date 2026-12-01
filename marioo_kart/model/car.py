@@ -2,7 +2,8 @@ import math
 import pygame
 from constants import (
     CAR_ACCELERATION, CAR_BRAKE, CAR_MAX_SPEED, CAR_MAX_REVERSE_SPEED,
-    CAR_ROTATION_SPEED, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE
+    CAR_ROTATION_SPEED, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE,
+    DRIFT_LATERAL_THRESHOLD, DRIFT_MIN_SPEED
 )
 
 
@@ -15,8 +16,12 @@ class Car:
         vx (float): Composante horizontale du vecteur vitesse.
         vy (float): Composante verticale du vecteur vitesse.
         angle (float): Orientation de la voiture en degrés (180.0 = vers le haut).
-        current_traction (float): Coefficient de traction du terrain sous la voiture.
-        last_checkpoint (tuple[float, float]): Coordonnées (x, y) du dernier point sûr.
+        current_traction (float): Traction du terrain sous la voiture.
+        current_grip (float): Adhérence effective du terrain.
+        drift_threshold (float): Vitesse latérale à partir de laquelle la voiture dérape.
+        drift_friction (float): Frottement appliqué à l'avance pendant un dérapage.
+        is_drifting (bool): True si la voiture dérape en ce moment.
+        skid_marks (list[SkidMark]): Traces de dérapage encore visibles.
         sprite (pygame.Surface): Image de base de la voiture avec son marqueur avant.
     """
 
@@ -33,6 +38,9 @@ class Car:
         self.vy: float = 0.0
         self.angle: float = 180.0
         self.current_traction: float = 1.0
+        self.is_drifting: bool = False
+        self.skid_marks: list[SkidMark] = []
+
         self.color = color
         self.front_color = front_color
         self.sprite = self.build_sprite()
@@ -43,7 +51,7 @@ class Car:
         return -math.sin(rad), math.cos(rad)
 
     def accelerate(self) -> None:
-        """Augmente la vitesse vers l'avant selon la traction du terrain, plafonnée à CAR_MAX_SPEED."""
+        """Augmente la vitesse vers l'avant selon la traction du terrain."""
         fx, fy = self.get_forward_vector()
         self.vx += fx * CAR_ACCELERATION * self.current_traction
         self.vy += fy * CAR_ACCELERATION * self.current_traction
@@ -57,7 +65,12 @@ class Car:
         self._clamp_speed()
 
     def _clamp_speed(self) -> None:
-        """Limite la vitesse maximale en marche avant et en marche arrière."""
+        """Limite la vitesse en marche avant et en marche arrière.
+
+        La limite est "souple" : au-dessus du maximum, la vitesse n'est pas coupée
+        net mais réduite de 1 % à chaque appel. Un boost peut donc dépasser le
+        maximum un court instant, puis la voiture ralentit progressivement.
+        """
         fx, fy = self.get_forward_vector()
         forward_speed = self.vx * fx + self.vy * fy
         base_limit = CAR_MAX_SPEED if forward_speed >= 0 else CAR_MAX_REVERSE_SPEED
@@ -78,13 +91,21 @@ class Car:
         self.angle -= CAR_ROTATION_SPEED
 
     def update_position(self, lateral_friction: float = 0.85, linear_friction: float = 0.95) -> None:
-        """Met à jour les coordonnées (x, y) en appliquant l'adhérence et les frottements du terrain."""
+        """Met à jour la vitesse et la position selon l'adhérence du terrain.
+
+        La vitesse est séparée en une composante vers l'avant et une composante
+        latérale (glissement). Le dérapage est détecté avant que l'adhérence
+        ne réduise le glissement.
+        """
         fx, fy = self.get_forward_vector()
-        rx, ry = -fy, fx  # Vecteur perpendiculaire (latéral)
+        rx, ry = -fy, fx  # vecteur latéral (perpendiculaire à l'avant)
 
         # Décomposition de la vitesse : avance vs glissement latéral (dérapage)
         forward_speed = self.vx * fx + self.vy * fy
         lateral_speed = self.vx * rx + self.vy * ry
+
+        self.is_drifting = (abs(lateral_speed) > DRIFT_LATERAL_THRESHOLD
+                            and abs(forward_speed) > DRIFT_MIN_SPEED)
 
         # Application des frottements du terrain
         forward_speed *= linear_friction
@@ -97,11 +118,29 @@ class Car:
         self.x += self.vx
         self.y += self.vy
 
-    def respawn(self) -> None:
-        """Téléporte la voiture au dernier point de passage avec une vitesse nulle."""
-        self.x, self.y = self.last_checkpoint
+        self.update_skid_marks()
+
+    def update_skid_marks(self) -> None:
+        """Ajoute une trace derrière la voiture si elle dérape, et retire les traces usées."""
+        if self.is_drifting:
+            fx, fy = self.get_forward_vector()
+            back_x = self.x - fx * (CAR_HEIGHT // 2)
+            back_y = self.y - fy * (CAR_HEIGHT // 2)
+            self.skid_marks.append(SkidMark(back_x, back_y, self.angle))
+        self.skid_marks = [mark for mark in self.skid_marks if mark.update()]
+
+    def respawn(self, x: float, y: float) -> None:
+        """Téléporte la voiture à une position donnée avec une vitesse nulle.
+
+        Args:
+            x (float): Nouvelle position horizontale en pixels.
+            y (float): Nouvelle position verticale en pixels.
+        """
+        self.x = x
+        self.y = y
         self.vx = 0.0
         self.vy = 0.0
+        self.is_drifting = False
 
     def build_sprite(self) -> pygame.Surface:
         """Génère la surface graphique de la voiture avec son marqueur avant."""
@@ -123,3 +162,28 @@ class Car:
         rotated = pygame.transform.rotate(self.sprite, -self.angle)
         rect = rotated.get_rect(center=(int(self.x), int(self.y)))
         return rotated, rect
+
+class SkidMark:
+    """Trace de dérapage laissée sur la piste, qui disparaît avec le temps.
+
+    Attributes:
+        x (float): Position horizontale de la trace en pixels.
+        y (float): Position verticale de la trace en pixels.
+        angle (float): Orientation de la voiture au moment de la trace (degrés).
+        max_lifetime (int): Durée de vie initiale, en images.
+        lifetime (int): Durée de vie restante, en images.
+    """
+    def __init__(self, x: float, y: float, angle: float, lifetime: int = 60):
+        self.x = x
+        self.y = y
+        self.angle = angle
+        self.max_lifetime = lifetime
+        self.lifetime = lifetime
+    def update(self) -> bool:
+        """Fait vieillir la trace d'une image.
+        
+        Returns:
+            bool: True si la trace est encore visible, False si elle doit être supprimée.
+        """
+        self.lifetime -= 1
+        return self.lifetime > 0

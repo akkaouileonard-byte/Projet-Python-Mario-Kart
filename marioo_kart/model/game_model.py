@@ -39,7 +39,7 @@ CIRCUIT_1 = {
     "start2": (1, 11),
     "checkpoints": {
         1: [(3, 0), (3, 1), (3, 2), (2, 4)],  # route du haut
-        2: [(13, 9), (13, 10), (13,11)],                # ligne de glace du bas
+        2: [(13, 9), (13, 10), (13,11)],      # ligne de glace du bas
     },
     "boosts": [(1, 6), (2, 6)],
     "finish": [(9, 9), (9, 10), (9, 11)],
@@ -48,27 +48,27 @@ CIRCUIT_1 = {
 CIRCUIT_2 = {
     "name": "Circuit 2 (Advance)",
     "layout": [
-        "RRRRRRRRRRRRRRRR",
-        "RHHHHHHHHHHHHHHR",
-        "RHHHHHHHHHHHHHHR",
-        "RHHHRRRRRRRRHHHR",
-        "RHHHRHHHHHHRHHHR",
-        "RHHHRHHHHHHRHHHR",
-        "RHHHRHHHHHHRHHHR",
-        "RHHHRRRRRRRRHHHR",
-        "RHHHHHHHHHHHHHHR",
-        "RHHHHHHHHHHHHHHR",
-        "RRRRRRRRRRRRRRRR",
-        "RRRRRRRRRRRRRRRR",
+        "HHHHHHHHHHHHHHHH",
+        "HRRRRRRRRRRRRRRH",
+        "HRRRRRRRRRRRRRRH",
+        "HRRRHHHHHHHHHRRH",
+        "HRRRHRRRRRRRHRRH",
+        "HRRRHRRRRRRRHRRH",
+        "HRRRHRRRRRRRHRRH",
+        "HRRRHHHHHHHHHRRH",
+        "HRRRRRRRRRRRRRRH",
+        "HRRRRRRRRRRRRRRH",
+        "HHHHHHHHHHHHHHHH",
+        "HHHHHHHHHHHHHHHH",
     ],
-    "start": (0, 11),
-    "start2": (1, 11),
+    "start": (2, 9),     
+    "start2": (3, 9), 
     "checkpoints": {
-        1: [(col, 5) for col in range(0, 4)],     # côté gauche
-        2: [(col, 5) for col in range(12, 16)],   # côté droit
+        1: [(col, 5) for col in range(1, 4)],
+        2: [(col, 5) for col in range(13, 15)],
     },
-    "boosts": [(0, 3), (15, 7)],
-    "finish": [(2, 9), (2, 10), (2, 11)],
+    "boosts": [(1, 2), (14, 8)],                
+    "finish": [(4, 8), (4, 9)],       
 }
 
 
