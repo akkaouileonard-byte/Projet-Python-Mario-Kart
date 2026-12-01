@@ -24,6 +24,8 @@ class GameView:
             self._draw_select_circuit(model)
         elif model.state == GameState.RACING:
             self._draw_racing(model)
+        elif model.state == GameState.PAUSE:
+            self.draw_pause_overlay()
         pygame.display.flip()
 
     def _draw_menu(self, model: GameModel) -> None:
@@ -159,3 +161,14 @@ class GameView:
                 pygame.draw.line(self.skid_layer, (20, 20, 20, alpha), start, end, 3)
 
         self.screen.blit(self.skid_layer, (0, 0))
+
+    def draw_pause_overlay(self) -> None:
+        """Dessine un écran de pause semi-transparent avec un message."""
+        overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 160))   # 알파값 160 정도 (반투명)
+        self.screen.blit(overlay, (0, 0))
+
+        font = pygame.font.SysFont("arial", 48, bold=True)
+        text = font.render("PAUSED - Press ESC to Resume", True, (255, 255, 255))
+        text_rect = text.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2))
+        self.screen.blit(text, text_rect)

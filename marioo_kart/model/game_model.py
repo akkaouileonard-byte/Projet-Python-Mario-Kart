@@ -46,7 +46,7 @@ CIRCUIT_1 = {
 }
 
 CIRCUIT_2 = {
-    "name": "Circuit 2 (Advance)",
+    "name": "Circuit 2 (Boucle)",
     "layout": [
         "HHHHHHHHHHHHHHHH",
         "HRRRRRRRRRRRRRRH",
@@ -71,6 +71,32 @@ CIRCUIT_2 = {
     "finish": [(4, 8), (4, 9)],       
 }
 
+CIRCUIT_3 = {
+    "name": "Circuit 3 (Glacier)",
+    "layout": [
+        "HHHHHHHHHHHHHHHH",
+        "HGGGGGGGGGGGGGHH",
+        "HGGGGGGGGGGGGGHH",
+        "HGGRRRRRRRRGGGHH",
+        "HGGRGGGGGGGRGGHH",
+        "HGGRGGGGGGGRGGHH",
+        "HGGRGGGGGGGRGGHH",
+        "HGGRRRRRRRRGGGHH",
+        "HGGGGGGGGGGGGGHH",
+        "HGGGGGGGGGGGGGHH",
+        "HGGGGGGGGGGGGGHH",
+        "HHHHHHHHHHHHHHHH",
+    ],
+    "start": (3, 3),
+    "start2": (4, 3),
+    "checkpoints": {
+        1: [(5, 3), (6, 3), (7, 3)],          # 시작 도로
+        2: [(5, 5), (6, 5)],                  # 중앙 빙판
+        3: [(5, 7), (6, 7), (7, 7)],          # 후반 도로
+    },
+    "boosts": [(4, 5), (9, 5)],
+    "finish": [(3, 7), (4, 7)],
+}
 
 class GameModel:
     """
@@ -92,7 +118,7 @@ class GameModel:
         self.circuit: Circuit | None = None
         self.cars: dict[int, Car] = {}
         self.previous_tiles: dict[int, tuple[int, int] | None] = {}
-        self.available_circuits = [CIRCUIT_1, CIRCUIT_2]
+        self.available_circuits = [CIRCUIT_1, CIRCUIT_2, CIRCUIT_3]
         self.selected_circuit_index: int = 0
         self.start_position: tuple[int, int] = (0, 11)
         self.race: CourseManager | None = None
