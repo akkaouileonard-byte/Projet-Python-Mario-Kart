@@ -3,3 +3,4 @@ TP_Projet.pdf
 __pycache__/
 venv/
 .venv/
+.vscode/
