@@ -111,11 +111,22 @@ class GameView:
             return
 
         race = model.race
-        info = (f"Joueur 1 - Tours : {race.laps[1]}/{race.total_laps}"
-                f" - Checkpoints : {len(race.checkpoints[1])}/{race.checkpoint_count}")
-        pygame.draw.rect(self.screen, COLOR_PANEL, (0, 0, 590, 35))
-        text = self.font.render(info, True, COLOR_TEXT)
-        self.screen.blit(text, (10, 5))
+
+        # Création d'une surface semi-transparente (alpha = 130 sur 255)
+        banner = pygame.Surface((WINDOW_WIDTH, 35), pygame.SRCALPHA)
+        banner.fill((*COLOR_PANEL[:3], 130))  # 0 = invisible, 255 = opaque
+        self.screen.blit(banner, (0, 0))
+
+        info_p1 = (f"J1 (Rouge) - Tours : {race.laps[1]}/{race.total_laps}"
+                   f" | CP : {len(race.checkpoints[1])}/{race.checkpoint_count}")
+        text_p1 = self.font.render(info_p1, True, (255, 130, 130))
+        self.screen.blit(text_p1, (10, 5))
+
+        if 2 in race.laps:
+            info_p2 = (f"J2 (Bleu) - Tours : {race.laps[2]}/{race.total_laps}"
+                       f" | CP : {len(race.checkpoints[2])}/{race.checkpoint_count}")
+            text_p2 = self.font.render(info_p2, True, (130, 190, 255))
+            self.screen.blit(text_p2, (WINDOW_WIDTH // 2 + 10, 5))
 
         if race.winner is not None:
             message = self.font.render(

@@ -60,9 +60,10 @@ class Car:
         """Limite la vitesse maximale en marche avant et en marche arrière."""
         fx, fy = self.get_forward_vector()
         forward_speed = self.vx * fx + self.vy * fy
-        max_limit = CAR_MAX_SPEED if forward_speed >= 0 else CAR_MAX_REVERSE_SPEED
+        base_limit = CAR_MAX_SPEED if forward_speed >= 0 else CAR_MAX_REVERSE_SPEED
 
         total_speed = math.hypot(self.vx, self.vy)
+        max_limit = max(base_limit, total_speed * 0.99)
         if total_speed > max_limit:
             scale = max_limit / total_speed
             self.vx *= scale
