@@ -165,7 +165,7 @@ class GameView:
     def draw_pause_overlay(self) -> None:
         """Dessine un écran de pause semi-transparent avec un message."""
         overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 160))   # 알파값 160 정도 (반투명)
+        overlay.fill((0, 0, 0, 160))
         self.screen.blit(overlay, (0, 0))
 
         font = pygame.font.SysFont("arial", 48, bold=True)
