@@ -1,189 +1,104 @@
 import math
+from pathlib import Path
 import pygame
-from constants import (
-    CAR_ACCELERATION, CAR_BRAKE, CAR_MAX_SPEED, CAR_MAX_REVERSE_SPEED,
-    CAR_ROTATION_SPEED, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE,
-    DRIFT_LATERAL_THRESHOLD, DRIFT_MIN_SPEED
-)
-
+from constants import (CAR_ACCELERATION, CAR_STEER_SPEED, CAR_MAX_SPEED,
+                       CAR_MAX_REVERSE_SPEED, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE)
 
 class Car:
-    """Représente le kart sur le circuit et gère sa physique et son affichage.
+    """Voiture : commandes, vitesse et glissement sur le terrain."""
 
-    Attributes:
-        x (float): Position horizontale du centre de la voiture en pixels.
-        y (float): Position verticale du centre de la voiture en pixels.
-        vx (float): Composante horizontale du vecteur vitesse.
-        vy (float): Composante verticale du vecteur vitesse.
-        angle (float): Orientation de la voiture en degrés (180.0 = vers le haut).
-        current_traction (float): Traction du terrain sous la voiture.
-        current_grip (float): Adhérence effective du terrain.
-        drift_threshold (float): Vitesse latérale à partir de laquelle la voiture dérape.
-        drift_friction (float): Frottement appliqué à l'avance pendant un dérapage.
-        is_drifting (bool): True si la voiture dérape en ce moment.
-        skid_marks (list[SkidMark]): Traces de dérapage encore visibles.
-        sprite (pygame.Surface): Image de base de la voiture avec son marqueur avant.
-    """
-
-    def __init__(
-        self,
-        start_col: int,
-        start_row: int,
-        color: tuple[int, int, int] = (255, 0, 0),
-        front_color: tuple[int, int, int] = (255, 160, 160),
-    ):
-        self.x = float(start_col * TILE_SIZE + TILE_SIZE // 2)
-        self.y = float(start_row * TILE_SIZE + TILE_SIZE // 2)
-        self.vx: float = 0.0
-        self.vy: float = 0.0
-        self.angle: float = 180.0
-        self.current_traction: float = 1.0
-        self.is_drifting: bool = False
-        self.skid_marks: list[SkidMark] = []
-
-        self.color = color
-        self.front_color = front_color
+    def __init__(self, start_col, start_row, player_id=1, angle=270):
+        self.player_id = player_id
+        self.x = start_col * TILE_SIZE + TILE_SIZE / 2
+        self.y = start_row * TILE_SIZE + TILE_SIZE / 2
+        self.angle = float(angle)
+        self.speed = 0.0
+        self.vx = 0.0
+        self.vy = 0.0
+        self.acceleration = 0.0
+        self.steering = 0
+        self.drifting = False
+        self.boost_timer = 0
         self.sprite = self.build_sprite()
 
-    def get_forward_vector(self) -> tuple[float, float]:
-        """Retourne le vecteur unitaire pointant vers l'avant de la voiture."""
-        rad = math.radians(self.angle)
-        return -math.sin(rad), math.cos(rad)
+    def accelerate(self):
+        self.acceleration = CAR_ACCELERATION
 
-    def accelerate(self) -> None:
-        """Augmente la vitesse vers l'avant selon la traction du terrain."""
-        fx, fy = self.get_forward_vector()
-        self.vx += fx * CAR_ACCELERATION * self.current_traction
-        self.vy += fy * CAR_ACCELERATION * self.current_traction
-        self._clamp_speed()
+    def brake(self):
+        self.acceleration = -CAR_ACCELERATION
 
-    def brake(self) -> None:
-        """Freine ou passe en marche arrière selon la traction du terrain."""
-        fx, fy = self.get_forward_vector()
-        self.vx -= fx * CAR_BRAKE * self.current_traction
-        self.vy -= fy * CAR_BRAKE * self.current_traction
-        self._clamp_speed()
+    def turn_left(self):
+        self.steering = -1
 
-    def _clamp_speed(self) -> None:
-        """Limite la vitesse en marche avant et en marche arrière.
+    def turn_right(self):
+        self.steering = 1
 
-        La limite est "souple" : au-dessus du maximum, la vitesse n'est pas coupée
-        net mais réduite de 1 % à chaque appel. Un boost peut donc dépasser le
-        maximum un court instant, puis la voiture ralentit progressivement.
-        """
-        fx, fy = self.get_forward_vector()
-        forward_speed = self.vx * fx + self.vy * fy
-        base_limit = CAR_MAX_SPEED if forward_speed >= 0 else CAR_MAX_REVERSE_SPEED
+    def boost(self, value=1.5):
+        self.boost_timer = 55
+        self.speed = max(0.0, self.speed) + value
+        self.speed = min(7.5, self.speed)
 
-        total_speed = math.hypot(self.vx, self.vy)
-        max_limit = max(base_limit, total_speed * 0.99)
-        if total_speed > max_limit:
-            scale = max_limit / total_speed
-            self.vx *= scale
-            self.vy *= scale
+    def reset_position(self, col, row, angle=None):
+        self.x = col * TILE_SIZE + TILE_SIZE / 2
+        self.y = row * TILE_SIZE + TILE_SIZE / 2
+        if angle is not None:
+            self.angle = float(angle)
+        self.speed = 0.0
+        self.vx = self.vy = 0.0
+        self.acceleration = 0.0
+        self.steering = 0
+        self.drifting = False
+        self.boost_timer = 0
 
-    def turn_right(self) -> None:
-        """Fait pivoter la voiture vers la droite."""
-        self.angle += CAR_ROTATION_SPEED
+    def update_position(self, terrain):
+        """La voiture peut pointer ailleurs que dans sa direction de déplacement."""
+        max_speed = 7.5 if self.boost_timer > 0 else CAR_MAX_SPEED
+        self.speed += self.acceleration * terrain.traction
+        self.speed = max(-CAR_MAX_REVERSE_SPEED, min(max_speed, self.speed))
+        # Résistance de l'air, même sans freinage.
+        self.speed *= 0.992
+        if abs(self.speed) < 0.015:
+            self.speed = 0.0
 
-    def turn_left(self) -> None:
-        """Fait pivoter la voiture vers la gauche."""
-        self.angle -= CAR_ROTATION_SPEED
+        # En marche arrière, le braquage fait pivoter l'avant en sens inverse.
+        if abs(self.speed) > 0.1:
+            direction = 1 if self.speed > 0 else -1
+            self.angle += self.steering * CAR_STEER_SPEED * direction * min(abs(self.speed) / 2, 1)
+            self.angle %= 360
 
-    def update_position(self, lateral_friction: float = 0.85, linear_friction: float = 0.95) -> None:
-        """Met à jour la vitesse et la position selon l'adhérence du terrain.
+        a = math.radians(self.angle)
+        forward_x, forward_y = -math.sin(a), math.cos(a)
+        target_vx = forward_x * self.speed
+        target_vy = forward_y * self.speed
 
-        La vitesse est séparée en une composante vers l'avant et une composante
-        latérale (glissement). Le dérapage est détecté avant que l'adhérence
-        ne réduise le glissement.
-        """
-        fx, fy = self.get_forward_vector()
-        rx, ry = -fy, fx  # vecteur latéral (perpendiculaire à l'avant)
+        # Le terrain corrige plus ou moins vite la vitesse vers le cap du kart.
+        self.vx += (target_vx - self.vx) * terrain.grip
+        self.vy += (target_vy - self.vy) * terrain.grip
 
-        # Décomposition de la vitesse : avance vs glissement latéral (dérapage)
-        forward_speed = self.vx * fx + self.vy * fy
-        lateral_speed = self.vx * rx + self.vy * ry
-
-        self.is_drifting = (abs(lateral_speed) > DRIFT_LATERAL_THRESHOLD
-                            and abs(forward_speed) > DRIFT_MIN_SPEED)
-
-        # Application des frottements du terrain
-        forward_speed *= linear_friction
-        lateral_speed *= (1.0 - lateral_friction)
-
-        # Recomposition du vecteur vitesse
-        self.vx = forward_speed * fx + lateral_speed * rx
-        self.vy = forward_speed * fy + lateral_speed * ry
+        lateral_speed = abs(self.vx * forward_y - self.vy * forward_x)
+        self.drifting = abs(self.speed) > 0.4 and lateral_speed > terrain.drift_threshold
+        if self.drifting:
+            self.vx *= 1 - terrain.drift_friction
+            self.vy *= 1 - terrain.drift_friction
 
         self.x += self.vx
         self.y += self.vy
+        self.acceleration = 0.0
+        self.steering = 0
+        if self.boost_timer > 0:
+            self.boost_timer -= 1
 
-        self.update_skid_marks()
-
-    def update_skid_marks(self) -> None:
-        """Ajoute une trace derrière la voiture si elle dérape, et retire les traces usées."""
-        if self.is_drifting:
-            fx, fy = self.get_forward_vector()
-            back_x = self.x - fx * (CAR_HEIGHT // 2)
-            back_y = self.y - fy * (CAR_HEIGHT // 2)
-            self.skid_marks.append(SkidMark(back_x, back_y, self.angle))
-        self.skid_marks = [mark for mark in self.skid_marks if mark.update()]
-
-    def respawn(self, x: float, y: float) -> None:
-        """Téléporte la voiture à une position donnée avec une vitesse nulle.
-
-        Args:
-            x (float): Nouvelle position horizontale en pixels.
-            y (float): Nouvelle position verticale en pixels.
-        """
-        self.x = x
-        self.y = y
-        self.vx = 0.0
-        self.vy = 0.0
-        self.is_drifting = False
-
-    def build_sprite(self) -> pygame.Surface:
-        """Génère la surface graphique de la voiture avec son marqueur avant."""
+    def build_sprite(self):
+        name = 'kart_rouge.png' if self.player_id == 1 else 'kart_bleu.png'
+        filepath = Path(__file__).resolve().parent.parent / 'assets' / name
+        if filepath.exists():
+            return pygame.image.load(str(filepath)).convert_alpha()
+        # Solution de secours en cas d'image absente.
         surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
-        pygame.draw.rect(surf, self.color, (0, 0, CAR_WIDTH, CAR_HEIGHT), border_radius=5)
-
-        front_height = int(CAR_HEIGHT * 0.25)
-        margin = 4
-        pygame.draw.rect(
-            surf,
-            self.front_color,
-            (margin, CAR_HEIGHT - front_height - 5, CAR_WIDTH - 2 * margin, front_height),
-            border_radius=1,
-        )
+        color = (230, 60, 65) if self.player_id == 1 else (35, 155, 240)
+        pygame.draw.rect(surf, color, (2, 2, CAR_WIDTH-4, CAR_HEIGHT-4), border_radius=8)
         return surf
 
-    def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
-        """Pivote l'image de la voiture selon son angle actuel et recentre son rectangle."""
-        rotated = pygame.transform.rotate(self.sprite, -self.angle)
-        rect = rotated.get_rect(center=(int(self.x), int(self.y)))
-        return rotated, rect
-
-class SkidMark:
-    """Trace de dérapage laissée sur la piste, qui disparaît avec le temps.
-
-    Attributes:
-        x (float): Position horizontale de la trace en pixels.
-        y (float): Position verticale de la trace en pixels.
-        angle (float): Orientation de la voiture au moment de la trace (degrés).
-        max_lifetime (int): Durée de vie initiale, en images.
-        lifetime (int): Durée de vie restante, en images.
-    """
-    def __init__(self, x: float, y: float, angle: float, lifetime: int = 60):
-        self.x = x
-        self.y = y
-        self.angle = angle
-        self.max_lifetime = lifetime
-        self.lifetime = lifetime
-    def update(self) -> bool:
-        """Fait vieillir la trace d'une image.
-        
-        Returns:
-            bool: True si la trace est encore visible, False si elle doit être supprimée.
-        """
-        self.lifetime -= 1
-        return self.lifetime > 0
+    def get_rotated_sprite(self):
+        sprite = pygame.transform.rotate(self.sprite, -self.angle)
+        return sprite, sprite.get_rect(center=(int(self.x), int(self.y)))
