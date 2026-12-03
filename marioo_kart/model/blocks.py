@@ -1,31 +1,33 @@
 class Block:
-    """Classe représentant un bloc du circuit."""
-    def __init__(self):
-        pass
+    """Bloc que l'on peut placer sur une case du circuit."""
+
+    def activate(self, car, course, col, row):
+        return False
 
 
 class StartBlock(Block):
-    """Bloc indiquant la position de départ d'un joueur."""
     def __init__(self, player_id):
-        super().__init__()
         self.player_id = player_id
 
 
 class CheckpointBlock(Block):
-    """Point de passage obligatoire du circuit."""
     def __init__(self, checkpoint_id):
-        super().__init__()
         self.checkpoint_id = checkpoint_id
 
-
-class FinishBlock(Block):
-    """Bloc correspondant à la ligne d'arrivée."""
-    def __init__(self):
-        super().__init__()
+    def activate(self, car, course, col, row):
+        return course.reach_checkpoint(car.player_id, self.checkpoint_id,
+                                       col, row, car.angle)
 
 
 class BoostBlock(Block):
-    """Bloc donnant une accélération supplémentaire."""
-    def __init__(self, boost_value=1.0):
-        super().__init__()
+    def __init__(self, boost_value=1.5):
         self.boost_value = boost_value
+
+    def activate(self, car, course, col, row):
+        car.boost(self.boost_value)
+        return True
+
+
+class FinishBlock(Block):
+    def activate(self, car, course, col, row):
+        return course.cross_finish(car.player_id)

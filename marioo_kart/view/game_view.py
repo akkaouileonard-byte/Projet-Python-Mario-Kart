@@ -1,22 +1,18 @@
 import pygame
-import math
-from constants import (
-    CAR_WIDTH, WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
-    COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
-    GameState
-)
-from model.game_model import GameModel
+from constants import (WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
+                       COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL,
+                       COLOR_PANEL_BORDER, GameState)
 from model.blocks import StartBlock, CheckpointBlock, BoostBlock, FinishBlock
-
+from model.road_tile import RoadTile, VideTile
 
 class GameView:
-
-    def __init__(self, screen: pygame.Surface):
+    def __init__(self, screen):
         self.screen = screen
-        self.font = pygame.font.SysFont("Arial", 24)
-        self.skid_layer = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        self.font = pygame.font.SysFont('Arial', 22, bold=True)
+        self.small_font = pygame.font.SysFont('Arial', 17)
+        self.big_font = pygame.font.SysFont('Arial', 43, bold=True)
 
-    def draw(self, model: GameModel) -> None:
+    def draw(self, model):
         self.screen.fill(COLOR_BG)
         if model.state == GameState.MENU:
             self._draw_menu(model)
@@ -24,151 +20,103 @@ class GameView:
             self._draw_select_circuit(model)
         elif model.state == GameState.RACING:
             self._draw_racing(model)
-        elif model.state == GameState.PAUSE:
-            self.draw_pause_overlay()
         pygame.display.flip()
 
-    def _draw_menu(self, model: GameModel) -> None:
+    def _draw_menu(self, model):
         cx = WINDOW_WIDTH // 2
+        title = self.font.render('Mario Kart - Malick Urin Léonard', True, COLOR_ACCENT)
+        self.screen.blit(title, title.get_rect(center=(cx, 160)))
 
-        title_surf = self.font.render(
-            "Jeu de course 2D", True, COLOR_ACCENT)
-        self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 160)))
-
-        options = [("SELECTIONNEZ CIRCUIT (Enter)", GameState.SELECT_CIRCUIT),
-                   ("QUITTER (Escape)", None)]
-        for i, (label, _) in enumerate(options):
+        options = ['SELECTIONNEZ CIRCUIT (Enter)', 'QUITTER (Escape)']
+        for i, label in enumerate(options):
             y = 320 + i * 80
             rect = pygame.Rect(cx - 160, y - 25, 320, 50)
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
-            pygame.draw.rect(self.screen, COLOR_PANEL_BORDER,
-                             rect, 2, border_radius=8)
-            text_surf = self.font.render(
-                label, True, COLOR_ACCENT if i == 0 else COLOR_TEXT)
-            self.screen.blit(text_surf, text_surf.get_rect(center=rect.center))
+            pygame.draw.rect(self.screen, COLOR_PANEL_BORDER, rect, 2, border_radius=8)
+            text = self.font.render(label, True, COLOR_ACCENT if i == 0 else COLOR_TEXT)
+            self.screen.blit(text, text.get_rect(center=rect.center))
 
-    def _draw_select_circuit(self, model: GameModel) -> None:
+    def _draw_select_circuit(self, model):
         cx = WINDOW_WIDTH // 2
-        title_surf = self.font.render("CHOISIR UN CIRCUIT", True, COLOR_ACCENT) 
-        self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 140)))
-        circuit_names = [c["name"] for c in model.available_circuits]
-        for i, name in enumerate(circuit_names):
-            y = 280 + i * 80 
-            rect = pygame.Rect(cx - 160, y - 25, 320, 50)
+        title = self.font.render('CHOISIR UN CIRCUIT', True, COLOR_ACCENT)
+        self.screen.blit(title, title.get_rect(center=(cx, 140)))
 
-            is_selected = (i == model.selected_circuit_index)  
-
-            border_color = COLOR_ACCENT if is_selected else COLOR_PANEL_BORDER 
-            text_color = COLOR_ACCENT if is_selected else COLOR_TEXT 
-            border_width = 3 if is_selected else 1 
-
+        for i, name in enumerate(model.circuit_names):
+            y = 270 + i * 80
+            rect = pygame.Rect(cx - 180, y - 25, 360, 50)
+            selected = i == model.selected_circuit_index
+            color = COLOR_ACCENT if selected else COLOR_PANEL_BORDER
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
-            pygame.draw.rect(self.screen, border_color, rect, border_width, border_radius=8)
-            
-            display_text = f"> {name} <" if is_selected else name 
-            text_surf = self.font.render(display_text, True, text_color)
-            self.screen.blit(text_surf, text_surf.get_rect(center=rect.center))
-            
-        help_surf = self.font.render("Up/Down: Choisir | Enter: Jouer | ESC: Retour", True, COLOR_TEXT)
-        self.screen.blit(help_surf, help_surf.get_rect(center=(cx, 550)))
+            pygame.draw.rect(self.screen, color, rect, 3 if selected else 1, border_radius=8)
+            label = f'> {name} <' if selected else name
+            text = self.font.render(label, True, COLOR_ACCENT if selected else COLOR_TEXT)
+            self.screen.blit(text, text.get_rect(center=rect.center))
 
-    def _draw_racing(self, model: GameModel) -> None:
+        help_text = self.small_font.render('Haut/Bas : choisir    Entree : jouer    Echap : retour', True, COLOR_TEXT)
+        self.screen.blit(help_text, help_text.get_rect(center=(cx, 590)))
+
+    def _draw_racing(self, model):
         if model.circuit is None:
             return
-
-        for row_idx, row in enumerate(model.circuit.grid):
-            for col_idx, tile in enumerate(row):
+        for row in model.circuit.grid:
+            for tile in row:
                 sprite = tile.get_sprite(TILE_SIZE)
-                self.screen.blit(sprite, (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
+                self.screen.blit(sprite, (tile.col * TILE_SIZE, tile.row * TILE_SIZE))
+                # Bordures rouges et blanches autour de la route, style kart.
+                if type(tile) is RoadTile:
+                    x, y = tile.col * TILE_SIZE, tile.row * TILE_SIZE
+                    for dc, dr, a, b in [(-1, 0, (x, y), (x, y+TILE_SIZE)),
+                                          (1, 0, (x+TILE_SIZE-1, y), (x+TILE_SIZE-1, y+TILE_SIZE)),
+                                          (0, -1, (x, y), (x+TILE_SIZE, y)),
+                                          (0, 1, (x, y+TILE_SIZE-1), (x+TILE_SIZE, y+TILE_SIZE-1))]:
+                        other = model.circuit.get_tile(tile.col+dc, tile.row+dr)
+                        if other is None or type(other) is not RoadTile:
+                            pygame.draw.line(self.screen,
+                                             (238, 74, 74) if (tile.col+tile.row)%2 else (245, 239, 220),
+                                             a, b, 5)
                 self.draw_block(tile)
 
-        for car in model.cars.values():     
-            self.draw_skid_marks(car)
-        for car in model.cars.values():    
-            rotated_sprite, rect = car.get_rotated_sprite()
-            self.screen.blit(rotated_sprite, rect)
-        self.draw_race_info(model)
+        for car in model.cars:
+            if car.drifting:
+                pygame.draw.circle(self.screen, (255, 232, 128), (int(car.x), int(car.y)), 19, 2)
+            surf, rect = car.get_rotated_sprite()
+            self.screen.blit(surf, rect)
+            label = self.small_font.render('J' + str(car.player_id), True, (255,255,255))
+            self.screen.blit(label, (int(car.x)-9, int(car.y)-43))
+        self.draw_winner(model)
 
-    def draw_block(self, tile) -> None:
-        """Dessine une étiquette sur les cases qui contiennent un bloc."""
+    def draw_block(self, tile):
         block = tile.block
+        x, y = tile.col * TILE_SIZE, tile.row * TILE_SIZE
+        rect = pygame.Rect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8)
         if isinstance(block, StartBlock):
-            color, label = (120, 120, 180), str(block.player_id)
+            pygame.draw.rect(self.screen, (75, 110, 178), rect, border_radius=8)
+            label = str(block.player_id)
         elif isinstance(block, CheckpointBlock):
-            color, label = (50, 120, 220), "C" + str(block.checkpoint_id)
+            pygame.draw.rect(self.screen, (53, 123, 236), rect, 4, border_radius=8)
+            label = 'C' + str(block.checkpoint_id)
         elif isinstance(block, BoostBlock):
-            color, label = (40, 180, 70), "B"
+            pygame.draw.rect(self.screen, (36, 185, 87), rect, border_radius=8)
+            label = '>>'
         elif isinstance(block, FinishBlock):
-            color, label = (230, 160, 40), "F"
+            for r in range(4):
+                for c in range(4):
+                    square = pygame.Rect(x + c*16, y + r*16, 16, 16)
+                    pygame.draw.rect(self.screen, (245, 245, 245) if (r+c)%2 else (30, 30, 38), square)
+            label = ''
         else:
             return
+        if label:
+            text = self.small_font.render(label, True, COLOR_TEXT)
+            self.screen.blit(text, text.get_rect(center=rect.center))
 
-        rect = pygame.Rect(tile.col * TILE_SIZE + 5,
-                           tile.row * TILE_SIZE + 5,
-                           TILE_SIZE - 10, TILE_SIZE - 10)
-        pygame.draw.rect(self.screen, color, rect, border_radius=5)
-        text = self.font.render(label, True, (255, 255, 255))
-        self.screen.blit(text, text.get_rect(center=rect.center))
-
-    def draw_race_info(self, model: GameModel) -> None:
-        """Affiche les tours, checkpoints et éventuellement le vainqueur."""
-        if model.race is None:
-            return
-
+    def draw_winner(self, model):
         race = model.race
-
-        # Création d'une surface semi-transparente (alpha = 130 sur 255)
-        banner = pygame.Surface((WINDOW_WIDTH, 35), pygame.SRCALPHA)
-        banner.fill((*COLOR_PANEL[:3], 130))  # 0 = invisible, 255 = opaque
-        self.screen.blit(banner, (0, 0))
-
-        info_p1 = (f"J1 (Rouge) - Tours : {race.laps[1]}/{race.total_laps}"
-                   f" | CP : {len(race.checkpoints[1])}/{race.checkpoint_count}")
-        text_p1 = self.font.render(info_p1, True, (255, 130, 130))
-        self.screen.blit(text_p1, (10, 5))
-
-        if 2 in race.laps:
-            info_p2 = (f"J2 (Bleu) - Tours : {race.laps[2]}/{race.total_laps}"
-                       f" | CP : {len(race.checkpoints[2])}/{race.checkpoint_count}")
-            text_p2 = self.font.render(info_p2, True, (130, 190, 255))
-            self.screen.blit(text_p2, (WINDOW_WIDTH // 2 + 10, 5))
-
         if race.winner is not None:
-            message = self.font.render(
-                f"JOUEUR {race.winner} GAGNANT !", True, COLOR_ACCENT)
-            self.screen.blit(message, message.get_rect(
-                center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2)))
-
-    def draw_skid_marks(self, car) -> None:
-        """Dessine les traces de dérapage sous la voiture; elles s'effacent avec le temps."""
-        if not car.skid_marks:
-            return
-    
-        self.skid_layer.fill((0, 0, 0, 0)) # film transparent
-        wheel_offset = CAR_WIDTH * 0.35 # distance du centre aux roues
-        half_length = 4 # demi-longueur d'un segment
-
-        for mark in car.skid_marks:
-            alpha = int(170 * mark.lifetime / mark.max_lifetime)
-            rad = math.radians(mark.angle)
-            fx, fy = -math.sin(rad), math.cos(rad) # direction avant
-            sx, sy = -fy, fx # direction latérale
-            for side in (-1, 1): # roue gauche et roue droite
-                cx = mark.x + side * sx * wheel_offset
-                cy = mark.y + side * sy * wheel_offset
-                start = (cx - fx * half_length, cy - fy * half_length)
-                end = (cx + fx * half_length, cy + fy * half_length)
-                pygame.draw.line(self.skid_layer, (20, 20, 20, alpha), start, end, 3)
-
-        self.screen.blit(self.skid_layer, (0, 0))
-
-    def draw_pause_overlay(self) -> None:
-        """Dessine un écran de pause semi-transparent avec un message."""
-        overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 160))
-        self.screen.blit(overlay, (0, 0))
-
-        font = pygame.font.SysFont("arial", 48, bold=True)
-        text = font.render("PAUSED - Press ESC to Resume", True, (255, 255, 255))
-        text_rect = text.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2))
-        self.screen.blit(text, text_rect)
+            dark = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+            dark.fill((8, 10, 20, 170))
+            self.screen.blit(dark, (0, 0))
+            winner = self.big_font.render(f'JOUEUR {race.winner} GAGNE !', True, COLOR_ACCENT)
+            restart = self.font.render('R : recommencer    Echap : circuits', True, COLOR_TEXT)
+            self.screen.blit(winner, winner.get_rect(center=(WINDOW_WIDTH // 2, 320)))
+            self.screen.blit(restart, restart.get_rect(center=(WINDOW_WIDTH // 2, 381)))
