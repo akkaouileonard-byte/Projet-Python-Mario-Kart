@@ -9,7 +9,7 @@
 *   Road_Tile :white_check_mark:
 *   Terrain (les tuiles) :white_check_mark:
 *   Block (checkpoint, start, finish, etc.) :white_check_mark:
-*   Player Classe ?
+*   Player Classe :white_check_mark:
 *   Race (CourseManager) :white_check_mark:
 
 ---
@@ -31,7 +31,6 @@
 
 --- 
 
-### Urin — Architecture MVC, Machine à États & Physique du Véhicule
-* Machine à États ( `GameState`) &   IHM : Conception et intégration de la machine à états du jeu ( `MENU` ➔  `CIRCUIT _SELECT` ➔  `RACING`) ainsi que l'interface graphique de sélection des circuits. :white_check_mark:
-* Contrôleur & Entrées : Gestion de la navigation dans les menus, des événements clavier et des commandes du véhicule ( `GameController`,  `InputHandler`). 
-* Dynamique & Physique de la Voiture : Implémentation de la physique du véhicule (accélération, freinage, inertie, dérapage/drift selon la friction des terrains). __En cours__
+### Urin — Physique du Véhicule
+* Machine à États ( `GameState`) : Conception et intégration de la machine à états du jeu ( `MENU` ➔  `CIRCUIT _SELECT` ➔  `RACING`) ainsi que l'interface graphique de sélection des circuits. :white_check_mark: 
+* Dynamique & Physique de la Voiture : Implémentation de la physique du véhicule (accélération, freinage, inertie, dérapage/drift selon la friction des terrains). :white_check_mark:
