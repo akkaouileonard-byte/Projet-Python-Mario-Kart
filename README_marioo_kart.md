@@ -45,9 +45,20 @@ Terrains : route (grande adhérence), herbe, terre, glace (très glissante), vid
 
 Le projet s'appuie sur le squelette Python/Pygame du cours et sur les circuits réalisés en groupe. Les modifications de cette version incluent le 2e joueur, les blocs, la physique à deux composantes et le circuit Kart Cup.
 
+## Membres du groupe & Répartition des tâches
+
+* **Urin** : Conception du diagramme UML, intégration et fusion des codes développés individuellement par chaque membre, implémentation de la physique de dérapage (`drift`) et ajout de l'état de sélection des circuits (`CIRCUIT_SELECT`) dans `GameState`.
+* **Malick** : 
+* **Léonard** : 
+
 ## Utilisation de l'IA — à vérifier avant le dépôt
 
 Une assistance IA (ChatGPT) a été utilisée pour analyser le sujet, proposer et écrire une partie du code, intégrer les fichiers, créer les sprites, et aider aux tests et à la documentation. **Chaque membre doit relire cette déclaration, vérifier qu'elle correspond à son utilisation réelle et pouvoir expliquer le code.**
+
+### Urin
+Conformément aux consignes du projet, je déclare avoir utilisé des outils d'IA (Gemini, Claude) de manière générale tout au long du projet pour m'assister dans les étapes suivantes :
+- **Compréhension & Conception** : Clarification des consignes du sujet.
+- **Développement & Intégration** : Assistance pour l'implémentation du système de dérapage, l'ajout de l'état `CIRCUIT_SELECT` et la résolution de conflits lors de la fusion des codes du groupe.
 
 ## Vérification
 
