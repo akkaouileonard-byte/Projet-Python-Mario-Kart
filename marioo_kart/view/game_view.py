@@ -1,3 +1,5 @@
+"""Vue graphique du jeu assurant le rendu des menus, du circuit, des karts et du HUD."""
+
 import pygame
 from constants import (WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
                        COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL,
@@ -6,13 +8,32 @@ from model.blocks import StartBlock, CheckpointBlock, BoostBlock, FinishBlock
 from model.road_tile import RoadTile, VideTile
 
 class GameView:
+    """Gère l'affichage Pygame de l'ensemble des écrans et éléments visuels du jeu.
+
+    Attributes:
+        screen: Surface principale de la fenêtre Pygame sur laquelle dessiner.
+        font: Police standard utilisée pour les titres de menus et boutons.
+        small_font: Petite police utilisée pour les aides, marqueurs de blocs et labels.
+        big_font: Grande police utilisée pour l'annonce du vainqueur en fin de course.
+    """
+
     def __init__(self, screen):
+        """Initialise la vue avec la surface d'affichage et les polices système.
+
+        Args:
+            screen: Surface Pygame principale créée par le contrôleur.
+        """
         self.screen = screen
         self.font = pygame.font.SysFont('Arial', 22, bold=True)
         self.small_font = pygame.font.SysFont('Arial', 17)
         self.big_font = pygame.font.SysFont('Arial', 43, bold=True)
 
     def draw(self, model):
+        """Efface l'écran et dessine la scène correspondant à l'état courant du modèle.
+
+        Args:
+            model: Instance de GameModel contenant l'état du jeu à afficher.
+        """
         self.screen.fill(COLOR_BG)
         if model.state == GameState.MENU:
             self._draw_menu(model)
@@ -23,6 +44,11 @@ class GameView:
         pygame.display.flip()
 
     def _draw_menu(self, model):
+        """Dessine l'écran d'accueil principal avec les options de démarrage et de sortie.
+
+        Args:
+            model: Instance de GameModel (conservée pour homogénéité d'interface).
+        """
         cx = WINDOW_WIDTH // 2
         title = self.font.render('Mario Kart - Malick Urin Léonard', True, COLOR_ACCENT)
         self.screen.blit(title, title.get_rect(center=(cx, 160)))
@@ -37,6 +63,11 @@ class GameView:
             self.screen.blit(text, text.get_rect(center=rect.center))
 
     def _draw_select_circuit(self, model):
+        """Dessine l'écran de sélection du circuit et met en valeur le choix actif.
+
+        Args:
+            model: Instance de GameModel fournissant la liste et l'indice des circuits.
+        """
         cx = WINDOW_WIDTH // 2
         title = self.font.render('CHOISIR UN CIRCUIT', True, COLOR_ACCENT)
         self.screen.blit(title, title.get_rect(center=(cx, 140)))
@@ -56,6 +87,11 @@ class GameView:
         self.screen.blit(help_text, help_text.get_rect(center=(cx, 590)))
 
     def _draw_racing(self, model):
+        """Dessine la piste, les vibreurs, les blocs, les karts et l'écran de victoire.
+
+        Args:
+            model: Instance de GameModel contenant le circuit actif, les karts et la course.
+        """
         if model.circuit is None:
             return
         for row in model.circuit.grid:
@@ -86,6 +122,14 @@ class GameView:
         self.draw_winner(model)
 
     def draw_block(self, tile):
+        """Dessine l'indicateur visuel du bloc fonctionnel posé sur une case.
+
+        Affiche le numéro de départ, l'identifiant du checkpoint, le chevron de
+        boost ou le damier de la ligne d'arrivée selon le type de bloc.
+
+        Args:
+            tile: Instance de RoadTile dont l'attribut block doit être affiché.
+        """
         block = tile.block
         x, y = tile.col * TILE_SIZE, tile.row * TILE_SIZE
         rect = pygame.Rect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8)
@@ -111,6 +155,11 @@ class GameView:
             self.screen.blit(text, text.get_rect(center=rect.center))
 
     def draw_winner(self, model):
+        """Affiche un voile sombre et l'écran d'annonce du vainqueur si la course est finie.
+
+        Args:
+            model: Instance de GameModel contenant le gestionnaire de course (race).
+        """
         race = model.race
         if race.winner is not None:
             dark = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
