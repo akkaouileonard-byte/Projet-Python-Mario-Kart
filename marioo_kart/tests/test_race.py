@@ -1,3 +1,5 @@
+"""Suite de tests unitaires vérifiant la logique de course, les blocs et les circuits."""
+
 import unittest
 from model.course_manager import CourseManager
 from model.game_model import GameModel, CIRCUIT_BLOCKS
@@ -5,7 +7,10 @@ from model.blocks import StartBlock, CheckpointBlock, BoostBlock, FinishBlock
 
 
 class TestCourse(unittest.TestCase):
+    """Cas de test pour la progression des tours, les blocs interactifs et le respawn."""
+
     def test_checkpoints_dans_ordre(self):
+        """Vérifie la validation séquentielle des checkpoints, le comptage des tours et la victoire."""
         course = CourseManager(total_laps=2, checkpoint_count=3)
         course.add_player(1, 5, 10)
         course.add_player(2, 5, 9)
@@ -25,12 +30,19 @@ class TestCourse(unittest.TestCase):
         self.assertEqual(course.winner, 1)
 
     def test_blocs(self):
+        """Vérifie l'activation des blocs CheckpointBlock, BoostBlock et FinishBlock."""
         class FakeCar:
+            """Simulacre minimal de véhicule utilisé pour isoler le test des blocs."""
+
             player_id = 1
             angle = 270
+
             def __init__(self):
+                """Initialise la valeur de boost reçue à zéro."""
                 self.boost_value = 0
+
             def boost(self, value):
+                """Enregistre la valeur du boost appliqué par le bloc."""
                 self.boost_value = value
         car = FakeCar()
         course = CourseManager(total_laps=1, checkpoint_count=1)
@@ -43,6 +55,7 @@ class TestCourse(unittest.TestCase):
         self.assertEqual(course.winner, 1)
 
     def test_circuits(self):
+        """Vérifie le chargement de tous les circuits et le placement de leurs blocs."""
         model = GameModel()
         for i in range(len(model.available_circuits)):
             model.selected_circuit_index = i
@@ -58,6 +71,7 @@ class TestCourse(unittest.TestCase):
                 self.assertIsInstance(model.circuit.get_tile(c, r).block, FinishBlock)
 
     def test_retour_checkpoint(self):
+        """Vérifie que le respawn replace le kart au dernier checkpoint avec une vitesse nulle."""
         model = GameModel()
         model.load_circuit()
         car = model.cars[0]

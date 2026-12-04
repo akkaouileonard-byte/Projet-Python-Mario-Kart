@@ -1,3 +1,10 @@
+"""Constantes globales de configuration du jeu Marioo Kart.
+
+Regroupe les paramètres de la fenêtre et de la grille, les constantes
+physiques des véhicules, la palette de couleurs de l'interface ainsi que
+les états de navigation du jeu.
+"""
+
 WINDOW_WIDTH = 1024
 WINDOW_HEIGHT = 768
 FPS = 60
@@ -17,6 +24,14 @@ COLOR_PANEL = (30, 30, 50)
 COLOR_PANEL_BORDER = (60, 60, 100)
 
 class GameState:
+    """Énumération des différents états possibles du jeu.
+
+    Attributes:
+        MENU: Écran d'accueil principal du jeu.
+        SELECT_CIRCUIT: Écran de sélection du circuit avant le départ.
+        RACING: État actif pendant le déroulement d'une course.
+    """
+    
     MENU = 'menu'
     SELECT_CIRCUIT = 'select_circuit'
     RACING = 'racing'

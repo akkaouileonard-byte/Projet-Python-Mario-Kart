@@ -1,3 +1,10 @@
+"""Modèle central du jeu gérant la sélection des circuits, les véhicules et la course.
+
+Définit également les grilles des circuits disponibles (`LAYOUT_MALICK_1`,
+`LAYOUT_CLASSIC_2`) ainsi que le placement de leurs blocs fonctionnels
+(`CIRCUIT_BLOCKS`).
+"""
+
 from constants import GameState, GRID_ROWS, GRID_COLS
 from model.car import Car
 from model.circuit import Circuit
@@ -53,9 +60,24 @@ CIRCUIT_BLOCKS = [
 ]
 
 class GameModel:
-    """Circuit, deux joueurs et progression de la course."""
+    """Centralise l'état global du jeu, le circuit actif, les deux karts et la course.
+
+    Attributes:
+        state: État courant de navigation du jeu (valeur issue de GameState).
+        circuit: Instance de Circuit actuellement chargée, ou None avant le départ.
+        available_circuits: Liste des matrices ASCII représentant les circuits disponibles.
+        circuit_names: Noms affichables associés à chaque circuit disponible.
+        selected_circuit_index: Indice du circuit actuellement sélectionné dans le menu.
+        cars: Liste des instances de Car engagées dans la course.
+        car: Référence au kart du joueur 1 (conservée pour compatibilité).
+        race: Instance de CourseManager suivant les tours et checkpoints.
+        previous_tiles: Dictionnaire mémorisant les dernières coordonnées (col, row)
+            occupées par chaque joueur pour détecter les changements de case.
+        elapsed_frames: Compteur d'images écoulées depuis le lancement de la course.
+    """
 
     def __init__(self):
+        """Initialise le modèle dans l'état menu avec la liste des circuits disponibles."""
         self.state = GameState.MENU
         self.circuit = None
         self.available_circuits = [LAYOUT_CLASSIC_2, LAYOUT_MALICK_1]
@@ -68,12 +90,15 @@ class GameModel:
         self.elapsed_frames = 0
 
     def previous_circuit(self):
+        """Sélectionne le circuit précédent dans la liste de manière circulaire."""
         self.selected_circuit_index = (self.selected_circuit_index - 1) % len(self.available_circuits)
 
     def next_circuit(self):
+        """Sélectionne le circuit suivant dans la liste de manière circulaire."""
         self.selected_circuit_index = (self.selected_circuit_index + 1) % len(self.available_circuits)
 
     def load_circuit(self):
+        """Construit la grille du circuit sélectionné, place ses blocs et initialise les karts."""
         layout = self.available_circuits[self.selected_circuit_index]
         mapping = {'R': RoadTile, 'H': HerbeTile, 'T': TerreTile,
                    'G': GlaceTile, 'V': VideTile}
@@ -101,6 +126,11 @@ class GameModel:
         self.elapsed_frames = 0
 
     def update(self):
+        """Fait avancer la simulation d'une image pour chaque véhicule en course.
+
+        Met à jour la physique des karts, détecte les sorties de piste ou chutes
+        dans le vide, et déclenche l'activation des blocs lors d'un changement de case.
+        """
         if self.state != GameState.RACING or self.circuit is None or self.race.winner is not None:
             return
         self.elapsed_frames += 1
@@ -120,6 +150,12 @@ class GameModel:
                 self.handle_block(tile, car)
 
     def handle_block(self, tile, car):
+        """Active le bloc fonctionnel présent sur une case lorsque le kart y entre.
+
+        Args:
+            tile: Instance de RoadTile sur laquelle le véhicule vient d'arriver.
+            car: Instance de Car concernée par le passage sur la case.
+        """
         block = tile.block
         if block is None:
             return
@@ -134,6 +170,11 @@ class GameModel:
                 print(f'Victoire du joueur {self.race.winner} !')
 
     def respawn_car(self, player_id):
+        """Replace le véhicule d'un joueur sur son dernier point de sauvegarde valide.
+
+        Args:
+            player_id: Identifiant du joueur à replacer sur la piste.
+        """
         col, row, angle = self.race.get_respawn_position(player_id)
         car = self.cars[player_id - 1]
         car.reset_position(col, row, angle)
