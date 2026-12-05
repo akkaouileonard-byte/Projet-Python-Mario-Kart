@@ -53,7 +53,10 @@ Le projet s'appuie sur le squelette Python/Pygame du cours et sur les circuits r
 
 ## Utilisation de l'IA — à vérifier avant le dépôt
 
-Une assistance IA (ChatGPT) a été utilisée pour analyser le sujet, proposer et écrire une partie du code, intégrer les fichiers, créer les sprites, et aider aux tests et à la documentation. **Chaque membre doit relire cette déclaration, vérifier qu'elle correspond à son utilisation réelle et pouvoir expliquer le code.**
+Une assistance IA (ChatGPT) a été utilisée pour analyser le sujet, proposer et écrire une partie du code, intégrer les fichiers, créer les sprites, et aider aux tests et à la documentation. 
+
+### Léonard
+Mon utilisation de l'IA (ChatGPT) m'a aidé dans ce projet pour certaines rédaction rapide du code ainsi que dans la conception du module course_manager, l'interaction des blocks et des joueurs.
 
 ### Urin
 Conformément aux consignes du projet, je déclare avoir utilisé des outils d'IA (Gemini, Claude) de manière générale tout au long du projet pour m'assister dans les étapes suivantes :
